@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendário de Comunicações e Lembretes</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 25px; /* Aumentei o padding */
+            background-color: #f8fafc;
+            font-size: 16px; /* Aumentei o tamanho da fonte base */
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 35px; /* Aumentei a margem */
+            color: #1e293b;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 32px; /* Aumentei o título */
+        }
+        
+        .legend {
+            background: white;
+            padding: 25px; /* Aumentei o padding */
+            border-radius: 12px; /* Aumentei o raio da borda */
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); /* Aumentei a sombra */
+            margin-bottom: 35px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); /* Ajustei as colunas */
+            gap: 20px; /* Aumentei o espaçamento */
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px; /* Aumentei o espaçamento */
+            font-size: 14px; /* Aumentei a fonte */
+        }
+        .legend-color {
+            width: 20px; /* Aumentei o tamanho da cor */
+            height: 20px;
+            border-radius: 4px;
+        }
+        .quarter {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 35px;
+            overflow-x: auto; /* Adicionado para garantir o scroll horizontal */
+        }
+        .quarter-header {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+            color: white;
+            padding: 18px 25px; /* Aumentei o padding */
+            font-size: 20px; /* Aumentei a fonte */
+            font-weight: bold;
+        }
+        .months {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(600px, 1fr)); /* Aumentei o min-width para cada mês */
+            gap: 0;
+            min-width: 1800px; /* Definindo uma largura mínima para o scroll */
+        }
+        .month {
+            border-right: 1px solid #e2e8f0;
+            min-height: 500px; /* Aumentei a altura mínima */
+        }
+        .month:last-child {
+            border-right: none;
+        }
+        .month-header {
+            background: #475569;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .week-header {
+            display: grid;
+            grid-template-columns: 50px repeat(7, 1fr); /* Aumentei a largura do número da semana */
+            background: #f1f5f9;
+            border-bottom: 1px solid #cbd5e1;
+        }
+        .week-day {
+            padding: 8px 4px;
+            text-align: center;
+            font-size: 14px; /* Aumentei a fonte */
+            font-weight: bold;
+            color: #64748b;
+        }
+        .week-number {
+            padding: 8px 4px;
+            text-align: center;
+            font-size: 14px; /* Aumentei a fonte */
+            font-weight: bold;
+            color: #64748b;
+            background: #e2e8f0;
+            border-right: 1px solid #cbd5e1;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: 50px repeat(7, 1fr); /* Aumentei a largura do número da semana */
+        }
+        .day {
+            min-height: 50px; /* Aumentei a altura mínima */
+            border: 1px solid #f1f5f9;
+            position: relative;
+            font-size: 12px; /* Aumentei a fonte */
+            background: white;
+            overflow: hidden;
+        }
+        .day.other-month {
+            background: #f8fafc;
+            color: #cbd5e1;
+        }
+        .day.weekend {
+            background: #fef3c7;
+        }
+        .day.other-month.weekend {
+            background: #f0f0f0;
+        }
+        
+        .day-number {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            font-size: 12px; /* Aumentei a fonte */
+            font-weight: bold;
+            z-index: 10;
+            color: #1e293b;
+            background: rgba(255,255,255,0.8);
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+        
+        .activity-bars {
+            position: absolute;
+            top: 18px; /* Ajustei a posição vertical */
+            left: 2px;
+            right: 2px;
+            bottom: 2px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        
+        .activity-bar {
+            height: 5px; /* Aumentei a altura da barra */
+            border-radius: 2px;
+            opacity: 0.9;
+        }
+        
+        /* Cores das atividades */
+        .janela-solicitacao { background-color: #3b82f6; }
+        .coleta-insumos { background-color: #22c55e; }
+        .validacao-solicitacao { background-color: #a855f7; }
+        .validacao-insumos { background-color: #f56565; }
+        .treinamento-cso { background-color: #fb923c; }
+        .envio-comunicacoes { background-color: #0ea5e9; }
+        .envio-lembrete { background-color: #ec4899; }
+        .alinhamento-comite { 
+            background-color: #dc2626; 
+            height: 8px !important; /* Aumentei a altura */
+            border: 1px solid #991b1b;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 1200px) {
+            .months {
+                grid-template-columns: 1fr;
+            }
+            .month {
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .legend {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Calendário Trimestral - Projeto Mandates</h1>
+        <p>Período: Julho 2025 - Julho 2026</p>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: #0ea5e9;"></div>
+            <span>Envio Comunicações</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: #ec4899;"></div>
+            <span>Envio Lembrete</span>
+        </div>
+    </div>
+    
+    <div id="calendar-container">
+    </div>
+
+    <script>
+        // Dados de todas as atividades do cronograma trimestral
+        const allActivities = [
+            // 3º Trimestre de 2025 (Julho - Setembro)
+            { name: "Envio Comunicações", type: "envio-comunicacoes", start: "2025-08-11", end: "2025-08-15" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2025-08-25", end: "2025-08-29" },
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2025-09-08", end: "2025-09-12" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2025-09-22", end: "2025-09-26" },
+            
+            // 4º Trimestre de 2025 (Outubro - Dezembro)
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2025-10-06", end: "2025-10-10" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2025-10-20", end: "2025-10-24" },
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2025-11-03", end: "2025-11-07" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2025-11-17", end: "2025-11-21" },
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2025-12-01", end: "2025-12-05" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2025-12-15", end: "2025-12-19" },
+
+            // 1º Trimestre de 2026 (Janeiro - Março)
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2026-01-12", end: "2026-01-16" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2026-01-26", end: "2026-01-30" },
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2026-02-09", end: "2026-02-13" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2026-02-23", end: "2026-02-27" },
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2026-03-09", end: "2026-03-13" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2026-03-23", end: "2026-03-27" },
+
+            // 2º Trimestre de 2026 (Abril - Junho)
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2026-04-13", end: "2026-04-17" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2026-04-27", end: "2026-05-01" },
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2026-05-11", end: "2026-05-15" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2026-05-25", end: "2026-05-29" },
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2026-06-08", end: "2026-06-12" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2026-06-22", end: "2026-06-26" },
+
+            // Início do 3º Trimestre de 2026 (Julho)
+            { name: "Envio Comunicação", type: "envio-comunicacoes", start: "2026-07-13", end: "2026-07-17" },
+            { name: "Envio Lembrete", type: "envio-lembrete", start: "2026-07-27", end: "2026-07-31" }
+        ];
+
+        // Mapeamento de trimestres
+        const quarters = {
+            "3º Trimestre 2025 (Jul-Set)": { startMonth: 6, endMonth: 8, startYear: 2025 },
+            "4º Trimestre 2025 (Out-Dez)": { startMonth: 9, endMonth: 11, startYear: 2025 },
+            "1º Trimestre 2026 (Jan-Mar)": { startMonth: 0, endMonth: 2, startYear: 2026 },
+            "2º Trimestre 2026 (Abr-Jun)": { startMonth: 3, endMonth: 5, startYear: 2026 },
+            "3º Trimestre 2026 (Jul)": { startMonth: 6, endMonth: 6, startYear: 2026 }
+        };
+
+        const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        const weekDays = ["D", "S", "T", "Q", "Q", "S", "S"];
+
+        const calendarContainer = document.getElementById("calendar-container");
+        
+        function getActivitiesForDay(date) {
+            const dayString = date.toISOString().slice(0, 10);
+            return allActivities.filter(activity => {
+                const activityStart = new Date(activity.start + "T00:00:00");
+                const activityEnd = new Date(activity.end + "T23:59:59");
+                const currentDate = new Date(dayString + "T12:00:00");
+                
+                return currentDate >= activityStart && currentDate <= activityEnd;
+            });
+        }
+
+        function getDaysInMonth(year, month) {
+            return new Date(year, month + 1, 0).getDate();
+        }
+
+        function renderCalendar() {
+            calendarContainer.innerHTML = '';
+            
+            for (const quarterName in quarters) {
+                const quarterInfo = quarters[quarterName];
+                const quarterDiv = document.createElement('div');
+                quarterDiv.className = 'quarter';
+
+                const quarterHeader = document.createElement('div');
+                quarterHeader.className = 'quarter-header';
+                quarterHeader.textContent = quarterName;
+                quarterDiv.appendChild(quarterHeader);
+
+                const monthsDiv = document.createElement('div');
+                monthsDiv.className = 'months';
+                
+                let currentYear = quarterInfo.startYear;
+                
+                for (let monthIndex = quarterInfo.startMonth; monthIndex <= quarterInfo.endMonth; monthIndex++) {
+                    const monthDiv = document.createElement('div');
+                    monthDiv.className = 'month';
+                    monthsDiv.appendChild(monthDiv);
+                    
+                    const monthHeader = document.createElement('div');
+                    monthHeader.className = 'month-header';
+                    monthHeader.textContent = `${monthNames[monthIndex]} ${currentYear}`;
+                    monthDiv.appendChild(monthHeader);
+
+                    const weekHeader = document.createElement('div');
+                    weekHeader.className = 'week-header';
+                    const weekNumberHeader = document.createElement('div');
+                    weekNumberHeader.className = 'week-number';
+                    weekNumberHeader.textContent = '';
+                    weekHeader.appendChild(weekNumberHeader);
+                    weekDays.forEach(day => {
+                        const dayDiv = document.createElement('div');
+                        dayDiv.className = 'week-day';
+                        dayDiv.textContent = day;
+                        weekHeader.appendChild(dayDiv);
+                    });
+                    monthDiv.appendChild(weekHeader);
+
+                    const calendarGrid = document.createElement('div');
+                    calendarGrid.className = 'calendar-grid';
+                    monthDiv.appendChild(calendarGrid);
+
+                    const firstDay = new Date(currentYear, monthIndex, 1);
+                    const startWeekday = firstDay.getDay(); 
+                    const totalDays = getDaysInMonth(currentYear, monthIndex);
+                    
+                    let weekCounter = 1;
+                    if (firstDay.getDay() > 0) { // Inicia a contagem da semana se o mês não começa no domingo
+                        const dateBeforeMonth = new Date(firstDay);
+                        dateBeforeMonth.setDate(firstDay.getDate() - 1);
+                        const startOfWeek = new Date(dateBeforeMonth.getFullYear(), dateBeforeMonth.getMonth(), dateBeforeMonth.getDate() - dateBeforeMonth.getDay());
+                        // Usa a ISO week number (1-53) para uma numeração mais precisa
+                        const getWeekNumber = (d) => {
+                            d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+                            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7));
+                            const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+                            return Math.ceil((((d - yearStart) / 86400000) + 1)/7);
+                        };
+                        weekCounter = getWeekNumber(firstDay);
+                    }
+
+
+                    // Dias do mês anterior para preencher a primeira semana
+                    for (let i = 0; i < startWeekday; i++) {
+                        const prevMonthLastDay = new Date(currentYear, monthIndex, 0).getDate();
+                        const dayDiv = document.createElement('div');
+                        dayDiv.className = 'day other-month';
+                        if (i === 0 || i === 6) {
+                            dayDiv.classList.add('weekend');
+                        }
+                        dayDiv.innerHTML = `<span class="day-number">${prevMonthLastDay - startWeekday + i + 1}</span>`;
+                        
+                        if (i === 0) {
+                            const weekNumberDiv = document.createElement('div');
+                            weekNumberDiv.className = 'week-number';
+                            weekNumberDiv.textContent = weekCounter;
+                            calendarGrid.appendChild(weekNumberDiv);
+                        }
+                        
+                        calendarGrid.appendChild(dayDiv);
+                    }
+
+                    // Dias do mês atual
+                    for (let day = 1; day <= totalDays; day++) {
+                        const date = new Date(currentYear, monthIndex, day);
+                        const weekday = date.getDay();
+
+                        if (weekday === 0) { // Nova semana
+                             weekCounter++;
+                            const weekNumberDiv = document.createElement('div');
+                            weekNumberDiv.className = 'week-number';
+                            weekNumberDiv.textContent = weekCounter;
+                            calendarGrid.appendChild(weekNumberDiv);
+                        }
+
+                        const dayDiv = document.createElement('div');
+                        dayDiv.className = 'day';
+                        dayDiv.innerHTML = `<span class="day-number">${day}</span>`;
+                        
+                        if (weekday === 0 || weekday === 6) {
+                            dayDiv.classList.add('weekend');
+                        }
+                        
+                        const activities = getActivitiesForDay(date);
+                        if (activities.length > 0) {
+                            const activityBarsDiv = document.createElement('div');
+                            activityBarsDiv.className = 'activity-bars';
+                            activities.forEach(activity => {
+                                const activityBar = document.createElement('div');
+                                activityBar.className = `activity-bar ${activity.type}`;
+                                activityBar.title = activity.name; // Adiciona tooltip
+                                activityBarsDiv.appendChild(activityBar);
+                            });
+                            if (activityBarsDiv.children.length > 0) {
+                                dayDiv.appendChild(activityBarsDiv);
+                            }
+                        }
+                        calendarGrid.appendChild(dayDiv);
+                    }
+                }
+                quarterDiv.appendChild(monthsDiv);
+                calendarContainer.appendChild(quarterDiv);
+            }
+        }
+
+        // Adiciona um listener para renderizar o calendário quando a página carregar
+        document.addEventListener('DOMContentLoaded', renderCalendar);
+    </script>
+</body>
+</html>
